@@ -375,49 +375,89 @@ fig = px.scatter(
     df,
     x=x_choice,
     y="수검률(%)",
-
-    # 지역명 표시
-    text="지역",
-
-    # 인구수에 따라 원의 크기 변경
     size="인구수",
-    size_max=55,
-
-    # 마우스를 올리면 자세한 정보 표시
+    size_max=38,
     hover_data={
         "지역": True,
         "인구수": ":,.0f",
         "의료기관 수": ":,.0f",
         "인구 1만 명당 의료기관 수": ":.2f",
-        "수검률(%)": ":.2f",
-        x_choice: True
+        "수검률(%)": ":.2f"
     },
-
     labels={
         x_choice: x_choice,
         "수검률(%)": "건강검진 수검률(%)",
         "인구수": "주민등록 인구 수"
     },
-
     title="지역별 의료 인프라와 건강검진 수검률"
 )
 
-# 버블 테두리 설정
-
 fig.update_traces(
     marker=dict(
-        opacity=0.75,
+        opacity=0.65,
         line=dict(
-            width=1,
+            width=1.5,
             color="white"
         )
-    ),
-    textposition="top center",
-    selector=dict(mode="markers+text")
+    )
 )
 
 # =================================
-# 12. 회귀선 추가
+# 12. 지역명 표시
+# =================================
+
+# 지역명 이름표 위치를 분산
+
+positions = [
+    (0, 35),
+    (0, 48),
+    (35, 30),
+    (-35, 30),
+    (0, -35),
+    (0, -48),
+    (40, -30),
+    (-40, -30),
+    (55, 15),
+    (-55, 15),
+    (55, -15),
+    (-55, -15),
+    (0, 62),
+    (35, 55),
+    (-35, 55),
+    (0, -62),
+    (35, -55)
+]
+
+# 지역별 이름표 추가
+
+for i, (_, row) in enumerate(df.iterrows()):
+
+    x_position = row[x_choice]
+    y_position = row["수검률(%)"]
+
+    x_shift, y_shift = positions[i % len(positions)]
+
+    fig.add_annotation(
+        x=x_position,
+        y=y_position,
+        xref="x",
+        yref="y",
+        text=f"<b>{row['지역']}</b>",
+        showarrow=False,
+        xshift=x_shift,
+        yshift=y_shift,
+        bgcolor="rgba(255,255,255,0.97)",
+        bordercolor="#64748b",
+        borderwidth=1,
+        borderpad=5,
+        font=dict(
+            size=13,
+            color="#172554"
+        )
+    )
+
+# =================================
+# 13. 회귀선 추가
 # =================================
 
 line_x = [x.min(), x.max()]
@@ -435,21 +475,44 @@ fig.add_trace(
         name="회귀선",
         line=dict(
             color="#FF8C42",
-            width=2
+            width=2.5
         )
     )
 )
 
-# 그래프 크기 및 디자인
+# =================================
+# 14. 그래프 디자인
+# =================================
 
 fig.update_layout(
-    height=600,
+    height=750,
+    margin=dict(
+        l=80,
+        r=60,
+        t=90,
+        b=80
+    ),
     xaxis_title=x_choice,
     yaxis_title="건강검진 수검률(%)",
     legend_title="그래프 설명",
     hoverlabel=dict(
-        font_size=13
-    )
+        font_size=14
+    ),
+    font=dict(
+        size=13
+    ),
+    plot_bgcolor="white"
+)
+
+fig.update_xaxes(
+    showgrid=True,
+    gridcolor="#E5E7EB"
+)
+
+fig.update_yaxes(
+    showgrid=True,
+    gridcolor="#E5E7EB",
+    automargin=True
 )
 
 st.plotly_chart(
@@ -458,7 +521,7 @@ st.plotly_chart(
 )
 
 # =================================
-# 13. 그래프 해석 안내
+# 15. 그래프 해석 안내
 # =================================
 
 st.markdown("### 💡 버블차트 읽는 방법")
@@ -477,7 +540,7 @@ st.markdown("""
 """)
 
 # =================================
-# 14. 자료 이용 시 유의사항
+# 16. 자료 이용 시 유의사항
 # =================================
 
 st.divider()
