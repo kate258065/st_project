@@ -17,10 +17,7 @@ st.set_page_config(
 )
 
 st.title("🏥 지역별 의료 인프라와 건강검진 수검률")
-
-st.write(
-    "우리나라 지역별 의료기관 수와 건강검진 수검률의 관계를 알아봅니다."
-)
+st.write("우리나라 지역별 의료기관 수와 건강검진 수검률의 관계를 알아봅니다.")
 
 # =================================
 # 2. CSV 파일 불러오기
@@ -105,7 +102,6 @@ def normalize_region(value):
     value = str(value).strip()
     value = value.split()[0]
     value = value.split("(")[0].strip()
-
     return REGION_MAP.get(value, value)
 
 
@@ -172,11 +168,7 @@ health = health[
     ["시도", "대상인원", "수검인원"]
 ].copy()
 
-health.columns = [
-    "지역",
-    "대상인원",
-    "수검인원"
-]
+health.columns = ["지역", "대상인원", "수검인원"]
 
 health["지역"] = health["지역"].apply(normalize_region)
 
@@ -248,9 +240,7 @@ hospital["의료기관 수"] = hospital[
     facility_columns
 ].sum(axis=1)
 
-hospital = hospital[
-    ["지역", "의료기관 수"]
-]
+hospital = hospital[["지역", "의료기관 수"]]
 
 # =================================
 # 8. 데이터 결합
@@ -401,7 +391,7 @@ fig = px.scatter(
     title="지역별 의료 인프라와 건강검진 수검률"
 )
 
-# 버블 핑크색 적용
+# 핑크색 버블
 
 fig.update_traces(
     marker=dict(
@@ -576,7 +566,7 @@ for item in label_data:
     )
 
 # =================================
-# 14. 회귀선 추가
+# 14. 빨간색 회귀선 추가
 # =================================
 
 line_x = [x.min(), x.max()]
@@ -593,8 +583,8 @@ fig.add_trace(
         mode="lines",
         name="회귀선",
         line=dict(
-            color="#FF8C42",
-            width=2.5
+            color="#FF0000",
+            width=3
         )
     )
 )
@@ -648,9 +638,9 @@ st.markdown("### 💡 버블차트 읽는 방법")
 st.markdown("""
 - **원의 크기:** 주민등록 인구 수를 바탕으로 강조한 크기
 - **원의 색상:** 핑크색
+- **회귀선:** 빨간색
 - **가로축:** 의료기관 수 또는 인구 1만 명당 의료기관 수
 - **세로축:** 건강검진 수검률
-- **회귀선:** 의료 인프라와 수검률 사이의 전체적인 경향
 - **큰 원:** 주민등록 인구가 많은 지역
 - **작은 원:** 주민등록 인구가 적은 지역
 """)
