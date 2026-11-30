@@ -211,17 +211,20 @@ if not all(col in hospital.columns for col in required_hospital):
     st.error("의료기관 파일의 열 이름을 확인해 주세요.")
     st.stop()
 
-years = sorted(hospital["연도"].dropna().unique())
+# 2024년으로 고정
+selected_year = 2024
 
-if not years:
-    st.error("의료기관 자료에서 연도를 찾을 수 없습니다.")
-    st.stop()
+st.sidebar.markdown("### 의료기관 자료 연도")
+st.sidebar.markdown("**2024년**")
 
-selected_year = st.sidebar.selectbox(
-    "의료기관 자료 연도 선택",
-    years,
-    index=len(years) - 1
+hospital["연도"] = pd.to_numeric(
+    hospital["연도"],
+    errors="coerce"
 )
+
+if selected_year not in hospital["연도"].values:
+    st.error("의료기관 자료에 2024년 데이터가 없습니다.")
+    st.stop()
 
 hospital = hospital[
     hospital["연도"] == selected_year
@@ -356,8 +359,6 @@ slope = result.slope
 intercept = result.intercept
 r_value = result.rvalue
 
-# 산점도 생성
-
 fig = px.scatter(
     df,
     x=x_choice,
@@ -374,8 +375,6 @@ fig = px.scatter(
     },
     title="지역별 의료 인프라와 건강검진 수검률"
 )
-
-# 회귀선 생성
 
 line_x = [x.min(), x.max()]
 
@@ -415,6 +414,7 @@ st.markdown("""
 - 건강검진 수검률은 수검인원을 대상인원으로 나누어 계산했습니다.
 - 의료기관 수는 종합병원, 요양병원, 일반병원, 의원의 합계입니다.
 - 인구 규모 차이를 고려하기 위해 인구 1만 명당 의료기관 수도 함께 표시합니다.
+- 의료기관 자료는 2024년을 기준으로 분석합니다.
 - 건강검진 자료에는 연도가 표시되어 있지 않아 다른 자료와 기준 시점이 다를 수 있습니다.
 - 건강검진 자료에 서울과 경기도가 없어 해당 지역은 분석에서 제외될 수 있습니다.
 - 분석 대상 지역 수가 적으므로 결과를 해석할 때 주의해야 합니다.
