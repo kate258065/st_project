@@ -211,8 +211,6 @@ if not all(col in hospital.columns for col in required_hospital):
     st.error("의료기관 파일의 열 이름을 확인해 주세요.")
     st.stop()
 
-# 2024년으로 고정
-
 selected_year = 2024
 
 st.sidebar.markdown("### 의료기관 자료 연도")
@@ -364,9 +362,6 @@ r_value = result.rvalue
 # 11. 버블 크기 계산
 # =================================
 
-# 인구 규모 차이를 강조
-# 가장 인구가 적은 지역을 기준으로 계산
-
 min_population = df["인구수"].min()
 
 df["버블크기"] = (
@@ -374,10 +369,10 @@ df["버블크기"] = (
 ) ** 1.5
 
 # =================================
-# 12. 버블차트 생성
+# 12. 핑크색 버블차트 생성
 # =================================
 
-st.markdown("### 🔵 주민등록 인구를 나타내는 버블차트")
+st.markdown("### 🩷 주민등록 인구를 나타내는 버블차트")
 
 st.write(
     "원의 크기가 클수록 주민등록 인구가 많은 지역입니다. "
@@ -406,21 +401,23 @@ fig = px.scatter(
     title="지역별 의료 인프라와 건강검진 수검률"
 )
 
+# 버블 핑크색 적용
+
 fig.update_traces(
     marker=dict(
-        opacity=0.7,
+        color="#F48FB1",
+        opacity=0.8,
         line=dict(
             width=1.5,
-            color="white"
+            color="#D81B60"
         )
-    )
+    ),
+    selector=dict(mode="markers")
 )
 
 # =================================
 # 13. 지역명 자동 배치
 # =================================
-
-# 그래프의 좌표 범위
 
 x_min = x.min()
 x_max = x.max()
@@ -457,15 +454,11 @@ for _, row in df.iterrows():
         "height": 34
     })
 
-# 서로 가까운 지역부터 처리
-
 label_data.sort(
     key=lambda item: (item["px"], item["py"])
 )
 
 placed_labels = []
-
-# 이름표 후보 위치
 
 candidates = [
     (0, -75),
@@ -514,8 +507,6 @@ for item in label_data:
 
         score = 0
 
-        # 그래프 밖으로 나가는 위치에 불이익
-
         if left < 0:
             score += abs(left) * 100
 
@@ -527,8 +518,6 @@ for item in label_data:
 
         if bottom > plot_height:
             score += (bottom - plot_height) * 100
-
-        # 기존 이름표와 겹치는 정도 계산
 
         for old in placed_labels:
 
@@ -544,11 +533,7 @@ for item in label_data:
                 - max(top, old["top"])
             )
 
-            overlap_area = overlap_x * overlap_y
-
-            score += overlap_area * 100
-
-        # 원래 데이터 점에서 너무 멀어지지 않게 함
+            score += overlap_x * overlap_y * 100
 
         score += (dx ** 2 + dy ** 2) * 0.01
 
@@ -567,8 +552,6 @@ for item in label_data:
 
     placed_labels.append(best_position)
 
-    # 지역명 표시
-
     fig.add_annotation(
         x=item["x"],
         y=item["y"],
@@ -583,12 +566,12 @@ for item in label_data:
         ax=best_position["dx"],
         ay=best_position["dy"],
         bgcolor="rgba(255,255,255,0.98)",
-        bordercolor="#64748b",
+        bordercolor="#D81B60",
         borderwidth=1,
         borderpad=5,
         font=dict(
             size=12,
-            color="#172554"
+            color="#881337"
         )
     )
 
@@ -664,15 +647,12 @@ st.markdown("### 💡 버블차트 읽는 방법")
 
 st.markdown("""
 - **원의 크기:** 주민등록 인구 수를 바탕으로 강조한 크기
+- **원의 색상:** 핑크색
 - **가로축:** 의료기관 수 또는 인구 1만 명당 의료기관 수
 - **세로축:** 건강검진 수검률
 - **회귀선:** 의료 인프라와 수검률 사이의 전체적인 경향
 - **큰 원:** 주민등록 인구가 많은 지역
 - **작은 원:** 주민등록 인구가 적은 지역
-
-원의 크기와 위치를 함께 살펴보면
-지역별 인구 규모와 의료 인프라, 건강검진 수검률의 관계를
-한눈에 비교할 수 있습니다.
 """)
 
 # =================================
