@@ -1,34 +1,10 @@
 
 import os
-import glob
 import pandas as pd
 import streamlit as st
 import plotly.express as px
 import plotly.graph_objects as go
-import matplotlib.pyplot as plt
-import matplotlib.font_manager as fm
 from scipy.stats import linregress
-
-# =================================
-# 한글 폰트 설정
-# =================================
-
-font_paths = glob.glob(
-    "/usr/share/fonts/truetype/nanum/NanumGothic.ttf"
-)
-
-if font_paths:
-    korean_font = fm.FontProperties(fname=font_paths[0])
-    plt.rcParams["font.family"] = korean_font.get_name()
-else:
-    st.warning(
-        "한글 폰트를 찾지 못했습니다. "
-        "packages.txt에 fonts-nanum이 있는지 확인해 주세요."
-    )
-
-plt.rcParams["axes.unicode_minus"] = False
-
-
 
 # =================================
 # 1. 기본 설정
@@ -73,7 +49,7 @@ except Exception as e:
     st.stop()
 
 # =================================
-# 데이터 개요
+# 3. 데이터 개요
 # =================================
 
 st.subheader("📋 데이터 개요")
@@ -101,7 +77,7 @@ for name, data in [
     )
 
 # =================================
-# 3. 지역명 통일
+# 4. 지역명 통일
 # =================================
 
 REGION_MAP = {
@@ -134,7 +110,7 @@ def normalize_region(value):
 
 
 # =================================
-# 4. 인구 데이터 처리
+# 5. 인구 데이터 처리
 # =================================
 
 required_population = [
@@ -179,7 +155,7 @@ population = population[
 ]
 
 # =================================
-# 5. 건강검진 데이터 처리
+# 6. 건강검진 데이터 처리
 # =================================
 
 required_health = [
@@ -219,7 +195,7 @@ health["수검률(%)"] = (
 )
 
 # =================================
-# 6. 의료기관 데이터 처리
+# 7. 의료기관 데이터 처리
 # =================================
 
 required_hospital = [
@@ -275,7 +251,7 @@ hospital = hospital[
 ]
 
 # =================================
-# 7. 데이터 결합
+# 8. 데이터 결합
 # =================================
 
 df = pd.merge(
@@ -315,7 +291,7 @@ if len(df) < 3:
     st.stop()
 
 # =================================
-# 8. 지역별 분석 데이터 표
+# 9. 지역별 분석 데이터 표
 # =================================
 
 st.subheader("📊 1. 지역별 분석 데이터")
@@ -353,7 +329,7 @@ st.dataframe(
 )
 
 # =================================
-# 9. 의료 인프라와 수검률 관계
+# 10. 의료 인프라와 수검률 관계
 # =================================
 
 st.subheader("📈 2. 의료 인프라와 건강검진 수검률의 관계")
@@ -381,6 +357,7 @@ intercept = result.intercept
 r_value = result.rvalue
 
 # 산점도 생성
+
 fig = px.scatter(
     df,
     x=x_choice,
@@ -399,6 +376,7 @@ fig = px.scatter(
 )
 
 # 회귀선 생성
+
 line_x = [x.min(), x.max()]
 
 line_y = [
@@ -425,50 +403,8 @@ st.plotly_chart(
     use_container_width=True
 )
 
-
 # =================================
-# 육각형 빈도 그래프
-# =================================
-
-st.subheader("🔷 3. 데이터 분포를 보여주는 육각형 빈도 그래프")
-
-st.write(
-    "육각형 구역 안에 데이터가 얼마나 모여 있는지 색으로 나타냅니다. "
-    "색이 진할수록 해당 구역에 포함된 데이터가 많다는 의미입니다."
-)
-
-fig_hex, ax = plt.subplots(figsize=(10, 6))
-
-hex_plot = ax.hexbin(
-    x,
-    y,
-    gridsize=6,
-    mincnt=1,
-    cmap="YlOrRd"
-)
-
-colorbar = fig_hex.colorbar(hex_plot, ax=ax)
-
-colorbar.set_label("데이터 개수")
-
-ax.set_xlabel(x_choice)
-ax.set_ylabel("건강검진 수검률(%)")
-
-ax.set_title(
-    "의료 인프라와 건강검진 수검률의 육각형 빈도 그래프"
-)
-
-ax.grid(alpha=0.2)
-
-fig_hex.tight_layout()
-
-st.pyplot(fig_hex, use_container_width=True)
-
-plt.close(fig_hex)
-
-
-# =================================
-# 12. 자료 이용 시 유의사항
+# 11. 자료 이용 시 유의사항
 # =================================
 
 st.divider()
@@ -481,7 +417,7 @@ st.markdown("""
 - 인구 규모 차이를 고려하기 위해 인구 1만 명당 의료기관 수도 함께 표시합니다.
 - 건강검진 자료에는 연도가 표시되어 있지 않아 다른 자료와 기준 시점이 다를 수 있습니다.
 - 건강검진 자료에 서울과 경기도가 없어 해당 지역은 분석에서 제외될 수 있습니다.
-- 분석 대상 지역 수가 적으므로 육각형 빈도 그래프는 데이터의 분포를 보조적으로 확인하는 용도로 해석해야 합니다.
+- 분석 대상 지역 수가 적으므로 결과를 해석할 때 주의해야 합니다.
 """)
 
 st.divider()
