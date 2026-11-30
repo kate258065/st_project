@@ -211,7 +211,7 @@ if not all(col in hospital.columns for col in required_hospital):
     st.error("의료기관 파일의 열 이름을 확인해 주세요.")
     st.stop()
 
-# 2024년 고정
+# 2024년으로 고정
 
 selected_year = 2024
 
@@ -364,7 +364,8 @@ r_value = result.rvalue
 # 11. 버블 크기 계산
 # =================================
 
-# 인구 차이를 시각적으로 강조
+# 인구 규모 차이를 강조
+# 가장 인구가 적은 지역을 기준으로 계산
 
 min_population = df["인구수"].min()
 
@@ -380,7 +381,7 @@ st.markdown("### 🔵 주민등록 인구를 나타내는 버블차트")
 
 st.write(
     "원의 크기가 클수록 주민등록 인구가 많은 지역입니다. "
-    "인구 규모의 차이를 쉽게 비교할 수 있도록 원의 크기 차이를 강조했습니다."
+    "인구 규모 차이를 쉽게 비교하도록 원의 크기 차이를 강조했습니다."
 )
 
 fig = px.scatter(
@@ -416,51 +417,177 @@ fig.update_traces(
 )
 
 # =================================
-# 13. 지역명 표시
+# 13. 지역명 자동 배치
 # =================================
 
-positions = [
-    (0, 45),
-    (0, 60),
-    (45, 35),
-    (-45, 35),
-    (0, -45),
-    (0, -60),
-    (50, -35),
-    (-50, -35),
-    (65, 20),
-    (-65, 20),
-    (65, -20),
-    (-65, -20),
-    (0, 75),
-    (45, 65),
-    (-45, 65),
+# 그래프의 좌표 범위
+
+x_min = x.min()
+x_max = x.max()
+y_min = y.min()
+y_max = y.max()
+
+x_range = max(x_max - x_min, 1)
+y_range = max(y_max - y_min, 1)
+
+plot_width = 1100
+plot_height = 650
+
+label_data = []
+
+for _, row in df.iterrows():
+
+    px_x = (
+        (row[x_choice] - x_min)
+        / x_range * plot_width
+    )
+
+    px_y = (
+        (y_max - row["수검률(%)"])
+        / y_range * plot_height
+    )
+
+    label_data.append({
+        "지역": row["지역"],
+        "x": row[x_choice],
+        "y": row["수검률(%)"],
+        "px": px_x,
+        "py": px_y,
+        "width": max(90, len(row["지역"]) * 13 + 20),
+        "height": 34
+    })
+
+# 서로 가까운 지역부터 처리
+
+label_data.sort(
+    key=lambda item: (item["px"], item["py"])
+)
+
+placed_labels = []
+
+# 이름표 후보 위치
+
+candidates = [
     (0, -75),
-    (45, -65)
+    (0, 75),
+    (100, -50),
+    (-100, -50),
+    (100, 50),
+    (-100, 50),
+    (160, 0),
+    (-160, 0),
+    (0, -125),
+    (0, 125),
+    (160, -85),
+    (-160, -85),
+    (160, 85),
+    (-160, 85),
+    (220, 0),
+    (-220, 0),
+    (70, -140),
+    (-70, -140),
+    (70, 140),
+    (-70, 140),
+    (230, -120),
+    (-230, -120),
+    (230, 120),
+    (-230, 120)
 ]
 
-for i, (_, row) in enumerate(df.iterrows()):
+for item in label_data:
 
-    x_position = row[x_choice]
-    y_position = row["수검률(%)"]
+    best_position = None
+    best_score = float("inf")
 
-    x_shift, y_shift = positions[i % len(positions)]
+    width = item["width"]
+    height = item["height"]
+
+    for dx, dy in candidates:
+
+        center_x = item["px"] + dx
+        center_y = item["py"] + dy
+
+        left = center_x - width / 2
+        right = center_x + width / 2
+        top = center_y - height / 2
+        bottom = center_y + height / 2
+
+        score = 0
+
+        # 그래프 밖으로 나가는 위치에 불이익
+
+        if left < 0:
+            score += abs(left) * 100
+
+        if right > plot_width:
+            score += (right - plot_width) * 100
+
+        if top < 0:
+            score += abs(top) * 100
+
+        if bottom > plot_height:
+            score += (bottom - plot_height) * 100
+
+        # 기존 이름표와 겹치는 정도 계산
+
+        for old in placed_labels:
+
+            overlap_x = max(
+                0,
+                min(right, old["right"])
+                - max(left, old["left"])
+            )
+
+            overlap_y = max(
+                0,
+                min(bottom, old["bottom"])
+                - max(top, old["top"])
+            )
+
+            overlap_area = overlap_x * overlap_y
+
+            score += overlap_area * 100
+
+        # 원래 데이터 점에서 너무 멀어지지 않게 함
+
+        score += (dx ** 2 + dy ** 2) * 0.01
+
+        if score < best_score:
+
+            best_score = score
+
+            best_position = {
+                "dx": dx,
+                "dy": dy,
+                "left": left,
+                "right": right,
+                "top": top,
+                "bottom": bottom
+            }
+
+    placed_labels.append(best_position)
+
+    # 지역명 표시
 
     fig.add_annotation(
-        x=x_position,
-        y=y_position,
+        x=item["x"],
+        y=item["y"],
         xref="x",
         yref="y",
-        text=f"<b>{row['지역']}</b>",
-        showarrow=False,
-        xshift=x_shift,
-        yshift=y_shift,
-        bgcolor="rgba(255,255,255,0.97)",
+        text=f"<b>{item['지역']}</b>",
+        showarrow=True,
+        arrowhead=0,
+        arrowsize=1,
+        arrowwidth=1,
+        arrowcolor="#64748b",
+        ax=best_position["dx"],
+        ay=best_position["dy"],
+        bgcolor="rgba(255,255,255,0.98)",
         bordercolor="#64748b",
         borderwidth=1,
         borderpad=5,
         font=dict(
-            size=13,
+            size=12,
             color="#172554"
         )
     )
@@ -494,12 +621,12 @@ fig.add_trace(
 # =================================
 
 fig.update_layout(
-    height=800,
+    height=900,
     margin=dict(
-        l=80,
-        r=60,
-        t=90,
-        b=80
+        l=100,
+        r=100,
+        t=100,
+        b=100
     ),
     xaxis_title=x_choice,
     yaxis_title="건강검진 수검률(%)",
@@ -542,6 +669,10 @@ st.markdown("""
 - **회귀선:** 의료 인프라와 수검률 사이의 전체적인 경향
 - **큰 원:** 주민등록 인구가 많은 지역
 - **작은 원:** 주민등록 인구가 적은 지역
+
+원의 크기와 위치를 함께 살펴보면
+지역별 인구 규모와 의료 인프라, 건강검진 수검률의 관계를
+한눈에 비교할 수 있습니다.
 """)
 
 # =================================
